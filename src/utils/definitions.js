@@ -1,8 +1,13 @@
 const { CLIError } = require('@oclif/core').Errors
 const { hasJsonStructure } = require('./general')
 const yaml = require('js-yaml')
-const { existsSync, readFileSync } = require('fs-extra')
+const fsExtra = require('fs-extra')
+const { existsSync, readFileSync } = fsExtra
 const { errorMsg } = require('../template-strings')
+
+const BYTES_PER_MB = 1024 * 1024
+const MAX_SPEC_SIZE_MB = 10
+const MAX_SPEC_SIZE_BYTES = MAX_SPEC_SIZE_MB * BYTES_PER_MB
 
 const specVersionToSpecification = specVersion => {
   if (/2.0$/.test(specVersion))
@@ -32,6 +37,10 @@ const getVersion = definition => {
 const parseDefinition = filename => {
   if (!existsSync(filename)) {
     throw new CLIError(errorMsg.fileNotFound({ filename }))
+  }
+  const { size } = fsExtra.statSync(filename)
+  if (size > MAX_SPEC_SIZE_BYTES) {
+    throw new CLIError(errorMsg.fileTooLarge({ filename, maxSizeMB: MAX_SPEC_SIZE_MB }))
   }
   const file = readFileSync(filename)
   if (file.length === 0) {
