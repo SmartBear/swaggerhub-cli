@@ -7,11 +7,11 @@ import { errorMsg } from '../template-strings/index.js'
 const { CLIError } = Errors
 
 const specVersionToSpecification = specVersion => {
-  if (/2.0$/.test(specVersion))
+  if (/^2\.0$/.test(specVersion))
     return 'openapi-2.0'
-  if (/2.\d+.\d+$/.test(specVersion))
+  if (/^2\.\d+\.\d+$/.test(specVersion))
     return 'asyncapi-2.x.x'
-  if (/3.1.\d+$/.test(specVersion))
+  if (/^3\.1\.\d+$/.test(specVersion))
     return 'openapi-3.1.0'
   return 'openapi-3.0.0'
 }
