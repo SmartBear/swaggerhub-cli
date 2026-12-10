@@ -75,10 +75,28 @@ describe('getSpecification', () => {
 
     test.it('for `asyncapi: 2.0.99`', () => {
       const definition = { asyncapi: '2.0.99' }
-  
+
       const specification = getSpecification(definition)
-  
+
       expect(specification).to.equal('asyncapi-2.x.x')
+    })
+
+    for (const version of ['2.2.0', '2.12.0', '2.10.0']) {
+      test.it(`for \`asyncapi: ${version}\` (ends in \`2.0\` suffix)`, () => {
+        const specification = getSpecification({ asyncapi: version })
+
+        expect(specification).to.equal('asyncapi-2.x.x')
+      })
+    }
+  })
+
+  describe('should not match unanchored or unescaped patterns', () => {
+    test.it('for `openapi: 13.1.0` (not 3.1.x)', () => {
+      expect(getSpecification({ openapi: '13.1.0' })).to.equal('openapi-3.0.0')
+    })
+
+    test.it('for `openapi: 3x1.0` (unescaped dot)', () => {
+      expect(getSpecification({ openapi: '3x1.0' })).to.equal('openapi-3.0.0')
     })
   })
 
