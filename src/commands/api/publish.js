@@ -20,9 +20,10 @@ class PublishCommand extends UpdateCommand {
         Do you wish to continue?`
     )
     if (!confirmed) {
-      this.log('Publish cancelled. The API was not published.');
-      process.exit(1);
+      this.log('Publish cancelled. The API was not published.')
+      this.exit(1)
     }
+    return true
   }
 }
 

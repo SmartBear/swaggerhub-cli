@@ -29,7 +29,9 @@ describe('valid api:publish', () => {
   )
   .stdout()
   .command(['api:publish', 'org/api/1.0.0'])
-  .it('runs api:publish with enter \'Yes\' on confirmation')
+  .it('runs api:publish with enter \'Yes\' on confirmation', ctx => {
+    expect(ctx.stdout).to.contain('Published API org/api/1.0.0')
+  })
 
   test
   .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
@@ -77,6 +79,11 @@ describe('invalid apis:publish', () => {
     .put('/apis/org/api/1.2.3/settings/lifecycle')
     .reply(424, '{ "code": 424, "message": "conflict detected" }')
   )
+  .stdout()
   .command(['api:publish', 'org/api/1.2.3'])
-  .it('runs api:publish with \'No\' on confirmation')
+  .exit(1)
+  .it('runs api:publish with \'No\' on confirmation and exits with an error code', ctx => {
+    expect(ctx.stdout).to.contain('Publish cancelled. The API was not published.')
+    expect(ctx.stdout).to.not.contain('Published API')
+  })
 })
