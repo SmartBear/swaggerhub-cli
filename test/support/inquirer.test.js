@@ -1,4 +1,4 @@
-import { expect, test } from '@oclif/test'
+import { expect } from 'chai'
 import { wrapTemplates, isEqual } from '../../src/utils/general.js'
 import { getPrompts } from '../../src/support/inquirer/index.js'
 
@@ -10,7 +10,7 @@ const mockTemplates = wrapTemplates({
 
 describe('inquirer', () => {
   describe('getPrompts', () => {
-    test.it('it should return a filtered list of questions', () => {
+    it('it should return a filtered list of questions', () => {
       const selected = ['q1', 'q2']
       const prompts = getPrompts(selected, mockTemplates)()
 
@@ -19,7 +19,7 @@ describe('inquirer', () => {
       expect(selected.every(k => !!prompts.find(p => p[k])))
     })
 
-    test.it('it should support dynamic options', () => {
+    it('it should support dynamic options', () => {
       const options = {
         option1: 'test option',
         option2: 'test option'

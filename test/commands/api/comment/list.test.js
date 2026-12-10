@@ -1,5 +1,7 @@
-import { expect, test } from '@oclif/test'
-import config from '../../../../src/config/index.js'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import { stubConfig } from '../../../helpers/index.js'
 const shubUrl = 'https://api.swaggerhub.com'
 const comments = [{
   id: 'c1',
@@ -12,94 +14,84 @@ const comments = [{
 }]
 
 describe('valid api:comment:list', () => {
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .get('/apis/org/name/1.0.0/comments')
-          .reply(200, comments)
-      )
-      .stdout()
-      .command(['api:comment:list', 'org/name/1.0.0'])
-      .it('prints a table of comments', ctx => {
-        expect(ctx.stdout).to.contain('c1')
-        expect(ctx.stdout).to.contain('alex')
-        expect(ctx.stdout).to.contain('Looks good')
-      })
+  it('prints a table of comments', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}`)
+      .get('/apis/org/name/1.0.0/comments')
+      .reply(200, comments)
 
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .get('/apis/org/name/1.0.0/comments')
-          .reply(200, comments)
-      )
-      .stdout()
-      .command(['api:comment:list', 'org/name/1.0.0', '--json'])
-      .it('prints comments as JSON with --json', ctx => {
-        expect(JSON.parse(ctx.stdout)).to.deep.equal(comments)
-      })
+    const { stdout, error } = await runCommand(['api:comment:list', 'org/name/1.0.0'])
+    expect(error).to.be.undefined
+    expect(stdout).to.contain('c1')
+    expect(stdout).to.contain('alex')
+    expect(stdout).to.contain('Looks good')
+  })
 
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .get('/apis/org/name/1.0.0/comments')
-          .reply(200, [])
-      )
-      .stdout()
-      .command(['api:comment:list', 'org/name/1.0.0'])
-      .it('reports when there are no comments', ctx => {
-        expect(ctx.stdout).to.contain('No comments found.')
-      })
+  it('prints comments as JSON with --json', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}`)
+      .get('/apis/org/name/1.0.0/comments')
+      .reply(200, comments)
 
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .get('/apis/org/name/1.0.0/comments')
-          .reply(204)
-      )
-      .stdout()
-      .command(['api:comment:list', 'org/name/1.0.0'])
-      .it('reports no comments when the server answers 204 with an empty body', ctx => {
-        expect(ctx.stdout).to.contain('No comments found.')
-      })
+    const { stdout, error } = await runCommand(['api:comment:list', 'org/name/1.0.0', '--json'])
+    expect(error).to.be.undefined
+    expect(JSON.parse(stdout)).to.deep.equal(comments)
+  })
 
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .get('/apis/org/name/1.0.0/comments')
-          .reply(204)
-      )
-      .stdout()
-      .command(['api:comment:list', 'org/name/1.0.0', '--json'])
-      .it('prints an empty JSON list with --json when the server answers 204', ctx => {
-        expect(JSON.parse(ctx.stdout)).to.deep.equal([])
-      })
+  it('reports when there are no comments', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}`)
+      .get('/apis/org/name/1.0.0/comments')
+      .reply(200, [])
+
+    const { stdout, error } = await runCommand(['api:comment:list', 'org/name/1.0.0'])
+    expect(error).to.be.undefined
+    expect(stdout).to.contain('No comments found.')
+  })
+
+  it('reports no comments when the server answers 204 with an empty body', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}`)
+      .get('/apis/org/name/1.0.0/comments')
+      .reply(204)
+
+    const { stdout, error } = await runCommand(['api:comment:list', 'org/name/1.0.0'])
+    expect(error).to.be.undefined
+    expect(stdout).to.contain('No comments found.')
+  })
+
+  it('prints an empty JSON list with --json when the server answers 204', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}`)
+      .get('/apis/org/name/1.0.0/comments')
+      .reply(204)
+
+    const { stdout, error } = await runCommand(['api:comment:list', 'org/name/1.0.0', '--json'])
+    expect(error).to.be.undefined
+    expect(JSON.parse(stdout)).to.deep.equal([])
+  })
 })
 
 describe('failing api:comment:list', () => {
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .get('/apis/org/name/1.0.0/comments')
-          .reply(404, { code: 404, message: 'Not found' })
-      )
-      .stdout()
-      .command(['api:comment:list', 'org/name/1.0.0'])
-      .exit(2)
-      .it('handles 404 from api:comment:list')
+  it('handles 404 from api:comment:list', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}`)
+      .get('/apis/org/name/1.0.0/comments')
+      .reply(404, { code: 404, message: 'Not found' })
+
+    const { error } = await runCommand(['api:comment:list', 'org/name/1.0.0'])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
 })
 
 describe('invalid api:comment:list command', () => {
-  test
-      .command(['api:comment:list'])
-      .catch(err => {
-        expect(err.message).to.contain('Missing 1 required arg')
-      })
-      .it('requires an identifier')
+  it('requires an identifier', async () => {
+    const { error } = await runCommand(['api:comment:list'])
+    expect(error.message).to.contain('Missing 1 required arg')
+  })
 
-  test
-      .command(['api:comment:list', 'org/name'])
-      .catch(err => {
-        expect(err.message).to.contain('Argument must match OWNER/API_NAME/VERSION format')
-      })
-      .it('requires a version')
+  it('requires a version', async () => {
+    const { error } = await runCommand(['api:comment:list', 'org/name'])
+    expect(error.message).to.contain('Argument must match OWNER/API_NAME/VERSION format')
+  })
 })

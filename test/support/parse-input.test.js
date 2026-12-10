@@ -1,4 +1,4 @@
-import { expect } from '@oclif/test'
+import { expect } from 'chai'
 import { Errors } from '@oclif/core'
 import { parseDefinition } from '../../src/utils/definitions.js'
 import {

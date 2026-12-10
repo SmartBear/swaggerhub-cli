@@ -1,8 +1,9 @@
-import { ux, Args } from '@oclif/core'
+import { Args } from '@oclif/core'
 import { getProject } from '../../../requests/project.js'
 import { getResponseContent } from '../../../support/command/handle-response.js'
 import BaseCommand from '../../../support/command/base-command.js'
 import { getProjectIdentifierArg } from '../../../support/command/parse-input.js'
+import { renderTable } from '../../../support/command/print-table.js'
 
 class ListProjectMembersCommand extends BaseCommand {
     constructor(...props) {
@@ -21,14 +22,7 @@ class ListProjectMembersCommand extends BaseCommand {
         if (responseObj.members.length === 0){
             this.log('No members found.')
         } else {
-            ux.table(responseObj.members, {
-                name: {
-                    minWidth: 24
-                },
-                type: {}
-            }, {
-                printLine: this.log.bind(this)
-            })
+            this.log(renderTable(responseObj.members, ['name', 'type']))
         }
     }
 

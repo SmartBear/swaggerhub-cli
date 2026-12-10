@@ -1,4 +1,4 @@
-import { expect } from '@oclif/test'
+import { expect } from 'chai'
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'

@@ -6,6 +6,7 @@ import { setConfig, getConfig } from '../config/index.js'
 
 class ConfigureCommand extends BaseCommand {
   async run() {
+    await this.parse(ConfigureCommand)
     const questions = getPrompts(['swaggerHubUrl','apiKey'])(getConfig())
     const { configDir } = this.config
     const configFilePath = [...configDir.split(path.sep), 'config.json'].join(path.sep)

@@ -1,5 +1,7 @@
-import { expect, test } from '@oclif/test'
-import config from '../../../../src/config/index.js'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import { stubConfig } from '../../../helpers/index.js'
 const validIdentifier = 'testowner/testproject'
 const shubUrl = 'https://test-api.swaggerhub.com'
 const validProjectJson = {
@@ -14,76 +16,71 @@ const validProjectJson = {
 
 
 describe('invalid project:api:remove command issues', () => {
-    test
-        .command(['project:api:remove'])
-        .exit(2)
-        .it('runs project:api:remove with no identifier provided')
+    it('runs project:api:remove with no identifier provided', async () => {
+        const { error } = await runCommand(['project:api:remove'])
+        expect(error?.oclif?.exit).to.equal(2)
+    })
 
-    test
-        .command(['project:api:remove', 'invalid'])
-        .exit(2)
-        .it('runs project:api:remove with no project name specified')
+    it('runs project:api:remove with no project name specified', async () => {
+        const { error } = await runCommand(['project:api:remove', 'invalid'])
+        expect(error?.oclif?.exit).to.equal(2)
+    })
 
-    test
-        .command(['project:api:remove', `${validIdentifier}`])
-        .exit(2)
-        .it('runs project:api:remove with invalid no api specified')
+    it('runs project:api:remove with invalid no api specified', async () => {
+        const { error } = await runCommand(['project:api:remove', `${validIdentifier}`])
+        expect(error?.oclif?.exit).to.equal(2)
+    })
 })
 
 describe('valid project:api:remove', () => {
-        test
-            .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-            .nock(`${shubUrl}/projects`, project => project
+        it('runs project:api:remove with a valid project and api', async () => {
+            stubConfig(shubUrl)
+            nock(`${shubUrl}/projects`)
                 .get(`/${validIdentifier}`)
                 .reply(200, validProjectJson)
-            )
-            .nock(`${shubUrl}/projects`, project => project
+            nock(`${shubUrl}/projects`)
                 .put(`/${validIdentifier}`)
                 .matchHeader('Content-Type', 'application/json')
                 .reply(200)
-            )
-            .stdout()
-            .command(['project:api:remove', `${validIdentifier}`, 'testapi'])
-            .it('runs project:api:remove with a valid project and api', ctx => {
-                expect(ctx.stdout).to.contain('Removed API \'testapi\' from project \'testowner/testproject\'')
-            })
+
+            const { stdout, error } = await runCommand(['project:api:remove', `${validIdentifier}`, 'testapi'])
+            expect(error).to.be.undefined
+            expect(stdout).to.contain('Removed API \'testapi\' from project \'testowner/testproject\'')
+        })
     })
 
 describe('invalid project:api:remove', () => {
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, project => project
+    it('runs project:api:remove with a project that doesn\'t exist', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`)
             .get(`/${validIdentifier}`)
             .reply(404, { message: 'Project \'testproject\' does not exist' })
-        )
-        .command(['project:api:remove', `${validIdentifier}`, 'testapi'])
-        .catch(ctx => {
-            expect(ctx.message).to.contain('Project \'testproject\' does not exist')
-        })
-        .it('runs project:api:remove with a project that doesn\'t exist')
 
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, project => project
+        const { error } = await runCommand(['project:api:remove', `${validIdentifier}`, 'testapi'])
+        expect(error).to.exist
+        expect(error.message).to.contain('Project \'testproject\' does not exist')
+    })
+
+    it('runs project:api:remove with an organization that doesn\'t exist', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`)
             .get(`/${validIdentifier}`)
             .reply(404, { message: 'Organization \'testowner\' does not exist' })
-        )
-        .command(['project:api:remove', `${validIdentifier}`, 'testapi'])
-        .catch(ctx => {
-            expect(ctx.message).to.contain('Organization \'testowner\' does not exist')
-        })
-        .it('runs project:api:remove with an organization that doesn\'t exist')
 
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, project => project
+        const { error } = await runCommand(['project:api:remove', `${validIdentifier}`, 'testapi'])
+        expect(error).to.exist
+        expect(error.message).to.contain('Organization \'testowner\' does not exist')
+    })
+
+    it('runs project:api:remove with an api that isn\'t in the project', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`)
             .get(`/${validIdentifier}`)
             .reply(200, validProjectJson)
-        )
-        .stdout()
-        .command(['project:api:remove', `${validIdentifier}`, 'invalid'])
-        .it('runs project:api:remove with an api that isn\'t in the project', ctx => {
-            expect(ctx.stdout).to.contain('Api \'invalid\' does not exist in project \'testowner/testproject\'')
-        })
+
+        const { stdout, error } = await runCommand(['project:api:remove', `${validIdentifier}`, 'invalid'])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('Api \'invalid\' does not exist in project \'testowner/testproject\'')
+    })
 
 })

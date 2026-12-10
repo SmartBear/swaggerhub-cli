@@ -1,4 +1,5 @@
 {
   "reporter": "spec",
-  "timeout": 5000
+  "timeout": 5000,
+  "require": ["test/helpers/root-hooks.js"]
 }

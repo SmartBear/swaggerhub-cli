@@ -1,4 +1,4 @@
-import { expect } from '@oclif/test'
+import { expect } from 'chai'
 import { Config } from '@oclif/core'
 import { fileURLToPath } from 'node:url'
 import CustomHelp from '../src/help.js'

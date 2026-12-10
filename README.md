@@ -945,7 +945,7 @@ USAGE
   $ swaggerhub help [COMMAND...] [-n]
 
 ARGUMENTS
-  COMMAND...  Command to show help for.
+  [COMMAND...]  Command to show help for.
 
 FLAGS
   -n, --nested-commands  Include all nested commands in the output.
@@ -954,7 +954,7 @@ DESCRIPTION
   Display help for swaggerhub.
 ```
 
-_See code: [@oclif/plugin-help](https://github.com/oclif/plugin-help/blob/6.3.0/src/commands/help.ts)_
+_See code: [@oclif/plugin-help](https://github.com/oclif/plugin-help/blob/7.0.12/src/commands/help.ts)_
 
 ## `swaggerhub integration:create`
 
@@ -1121,7 +1121,7 @@ EXAMPLES
   $ swaggerhub plugins
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/5.5.2/src/commands/plugins/index.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.20/src/commands/plugins/index.ts)_
 
 ## `swaggerhub plugins:add`
 
@@ -1195,7 +1195,7 @@ EXAMPLES
   $ swaggerhub plugins:inspect myplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/5.5.2/src/commands/plugins/inspect.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.20/src/commands/plugins/inspect.ts)_
 
 ## `swaggerhub plugins:install`
 
@@ -1244,7 +1244,7 @@ EXAMPLES
     $ swaggerhub plugins:install someuser/someplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/5.5.2/src/commands/plugins/install.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.20/src/commands/plugins/install.ts)_
 
 ## `swaggerhub plugins:link`
 
@@ -1275,7 +1275,7 @@ EXAMPLES
   $ swaggerhub plugins:link myplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/5.5.2/src/commands/plugins/link.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.20/src/commands/plugins/link.ts)_
 
 ## `swaggerhub plugins:remove`
 
@@ -1286,7 +1286,7 @@ USAGE
   $ swaggerhub plugins:remove [PLUGIN...] [-h] [-v]
 
 ARGUMENTS
-  PLUGIN...  plugin to uninstall
+  [PLUGIN...]  plugin to uninstall
 
 FLAGS
   -h, --help     Show CLI help.
@@ -1316,7 +1316,7 @@ FLAGS
   --reinstall  Reinstall all plugins after uninstalling.
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/5.5.2/src/commands/plugins/reset.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.20/src/commands/plugins/reset.ts)_
 
 ## `swaggerhub plugins:uninstall`
 
@@ -1327,7 +1327,7 @@ USAGE
   $ swaggerhub plugins:uninstall [PLUGIN...] [-h] [-v]
 
 ARGUMENTS
-  PLUGIN...  plugin to uninstall
+  [PLUGIN...]  plugin to uninstall
 
 FLAGS
   -h, --help     Show CLI help.
@@ -1344,7 +1344,7 @@ EXAMPLES
   $ swaggerhub plugins:uninstall myplugin
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/5.5.2/src/commands/plugins/uninstall.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.20/src/commands/plugins/uninstall.ts)_
 
 ## `swaggerhub plugins:unlink`
 
@@ -1355,7 +1355,7 @@ USAGE
   $ swaggerhub plugins:unlink [PLUGIN...] [-h] [-v]
 
 ARGUMENTS
-  PLUGIN...  plugin to uninstall
+  [PLUGIN...]  plugin to uninstall
 
 FLAGS
   -h, --help     Show CLI help.
@@ -1388,7 +1388,7 @@ DESCRIPTION
   Update installed plugins.
 ```
 
-_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/5.5.2/src/commands/plugins/update.ts)_
+_See code: [@oclif/plugin-plugins](https://github.com/oclif/plugin-plugins/blob/7.0.20/src/commands/plugins/update.ts)_
 
 ## `swaggerhub project:api:add`
 
@@ -1577,7 +1577,7 @@ USAGE
   $ swaggerhub project:list [OWNER] [-h] [-l <value>] [--page <value>] [--order ASC|DESC]
 
 ARGUMENTS
-  OWNER  The organization to list projects for on Swagger
+  [OWNER]  The organization to list projects for on Swagger
 
 FLAGS
   -h, --help            Show CLI help.

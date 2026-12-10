@@ -1,4 +1,4 @@
-import { expect, test } from '@oclif/test'
+import { expect } from 'chai'
 import path from 'path'
 import { existsSync, unlinkSync } from 'node:fs'
 import setupConfig from '../../src/hooks/setup-config.js'
@@ -27,17 +27,17 @@ describe('setup config', () => {
   })
 
   describe('setupConfig create new file', () => {
-    test.it('it should create a new config file if none exists', () => {
+    it('it should create a new config file if none exists', () => {
       expect(existsSync(expectedFilePath)).to.equal(true)
     })
   })
 
   describe('setupConfig set global variables', () => {
-    test.it('should set a global variable - configFilePath', () => {
+    it('should set a global variable - configFilePath', () => {
       expect(global.configFilePath).to.equal(expectedFilePath)
     })
 
-    test.it('should set a global variable - shUserAgent', () => {
+    it('should set a global variable - shUserAgent', () => {
       const expectedUserAgent = 'swaggerhub-cli/1.2.3 darwin-x64 node-v13.8.0'
       expect(global.shUserAgent).to.equal(expectedUserAgent)
     })

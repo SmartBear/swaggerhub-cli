@@ -1,123 +1,119 @@
-import { test, expect } from '@oclif/test'
-import config from '../../../../src/config/index.js'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import { stubConfig } from '../../../helpers/index.js'
 
 const orgName = 'example-org'
 const apiPath = './test/resources/valid_api.yaml'
 const jsonApiPath = './test/resources/valid_api.json'
-const heading = ' Line Severity Description        \n ──── ──────── ────────────────── \n'
+const heading = '  Line   Severity   Description\n ──────────────────────────────────────\n'
 
 describe('invalid api:validate:local command issues', () => {
-  test
-  .command(['api:validate:local'])
-  .exit(2)
-  .it('runs api:validate:local with no flags provided')
+  it('runs api:validate:local with no flags provided', async () => {
+    const { error } = await runCommand(['api:validate:local'])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
 
-  test
-  .command(['api:create', '-f', apiPath])
-  .exit(2)
-  .it('runs api:create with no required --organization flag')
+  it('runs api:create with no required --organization flag', async () => {
+    const { error } = await runCommand(['api:create', '-f', apiPath])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
 
-  test
-  .command(['api:create', '-o', orgName])
-  .exit(2)
-  .it('runs api:create with no required --file flag')
+  it('runs api:create with no required --file flag', async () => {
+    const { error } = await runCommand(['api:create', '-o', orgName])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
 })
 
 describe('invalid api:validate:local file issues', () => {
-  test
-  .command(['api:validate:local', '-o', orgName, '-f', 'test/resources/missing_file.yaml'])
-  .catch(ctx => {
-    expect(ctx.message).to.contain('File \'test/resources/missing_file.yaml\' not found')
+  it('runs api:create with file not found', async () => {
+    const { error } = await runCommand(['api:validate:local', '-o', orgName, '-f', 'test/resources/missing_file.yaml'])
+    expect(error?.message).to.contain('File \'test/resources/missing_file.yaml\' not found')
   })
-  .it('runs api:create with file not found')
 
-  test
-  .command(['api:validate:local', '-o', orgName, '-f', 'test/resources/invalid_format.yaml'])
-  .catch(ctx => {
-    expect(ctx.message).to.contain('There was a problem parsing test/resources/invalid_format.yaml.')
+  it('runs api:create with incorrectly formatted file', async () => {
+    const { error } = await runCommand(
+      ['api:validate:local', '-o', orgName, '-f', 'test/resources/invalid_format.yaml']
+    )
+    expect(error?.message).to.contain('There was a problem parsing test/resources/invalid_format.yaml.')
   })
-  .it('runs api:create with incorrectly formatted file')
 
-  test
-  .command(['api:validate:local', '-o', orgName, '-f', 'test/resources/missing_oas_version.yaml'])
-  .catch(ctx => {
-    expect(ctx.message).to.contain('Cannot determine specification from file')
+  it('runs api:create with file missing specification', async () => {
+    const { error } = await runCommand(
+      ['api:validate:local', '-o', orgName, '-f', 'test/resources/missing_oas_version.yaml']
+    )
+    expect(error?.message).to.contain('Cannot determine specification from file')
   })
-  .it('runs api:create with file missing specification')
 
-  test
-  .command(['api:validate:local', '-o', orgName, '-f', 'test/resources/missing_version.yaml'])
-  .catch(ctx => {
-    expect(ctx.message).to.contain('Cannot determine version from file')
+  it('runs api:create with file missing version', async () => {
+    const { error } = await runCommand(
+      ['api:validate:local', '-o', orgName, '-f', 'test/resources/missing_version.yaml']
+    )
+    expect(error?.message).to.contain('Cannot determine version from file')
   })
-  .it('runs api:create with file missing version')
 })
 
 describe('valid api:validate:local', () => {
   const description = 'sample description'
   const line = 10
 
+  beforeEach(() => stubConfig())
+
   describe('with critical errors present', () => {
     const severity = 'critical'
 
     describe('without -c flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/standardization', api => api
-        .post(`/${orgName}/scan`)
-        .matchHeader('Content-Type', 'application/yaml')
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command([
-        'api:validate:local', '-o', orgName, '-f', apiPath
-      ])
-      .exit(0)
-      .it('should return validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity} ${description}`)
+      it('should return validation errors, one per line, with exit code 0', async () => {
+        nock('https://api.swaggerhub.com/standardization')
+          .post(`/${orgName}/scan`)
+          .matchHeader('Content-Type', 'application/yaml')
+          .reply(200, {
+            validation: [
+              { line, description, severity }
+            ]
+          })
+
+        const { stdout, error } = await runCommand([
+          'api:validate:local', '-o', orgName, '-f', apiPath
+        ])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}   ${description}`)
       })
     })
 
     describe('with -c flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/standardization', api => api
-        .post(`/${orgName}/scan`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command([
-        'api:validate:local', '-c', '-o', orgName, '-f', apiPath, '-c'
-      ]) // swaggerhub api:validate o/a/v
-      .exit(1)
-      .it('should return validation errors, one per line, with exit code 1', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity} ${description}`)
+      it('should return validation errors, one per line, with exit code 1', async () => {
+        nock('https://api.swaggerhub.com/standardization')
+          .post(`/${orgName}/scan`)
+          .reply(200, {
+            validation: [
+              { line, description, severity }
+            ]
+          })
+
+        const { stdout, error } = await runCommand([
+          'api:validate:local', '-c', '-o', orgName, '-f', apiPath, '-c'
+        ])
+        expect(error?.oclif?.exit).to.equal(1)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}   ${description}`)
       })
     })
 
     describe('with --fail-on-critical flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/standardization', api => api
-        .post(`/${orgName}/scan`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command([
-        'api:validate:local', '--fail-on-critical', '-o', orgName, '-f', apiPath, '--fail-on-critical'
-      ]) // swaggerhub api:validate o/a/v
-      .exit(1)
-      .it('should return validation errors, one per line, with exit code 1', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity} ${description}`)
+      it('should return validation errors, one per line, with exit code 1', async () => {
+        nock('https://api.swaggerhub.com/standardization')
+          .post(`/${orgName}/scan`)
+          .reply(200, {
+            validation: [
+              { line, description, severity }
+            ]
+          })
+
+        const { stdout, error } = await runCommand([
+          'api:validate:local', '--fail-on-critical', '-o', orgName, '-f', apiPath, '--fail-on-critical'
+        ])
+        expect(error?.oclif?.exit).to.equal(1)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}   ${description}`)
       })
     })
   })
@@ -126,95 +122,85 @@ describe('valid api:validate:local', () => {
     const severity = 'WARNING'
 
     describe('without -c flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/standardization', api => api
-        .post(`/${orgName}/scan`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command(['api:validate:local', '-o', orgName, '-f', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(0)
-      .it('should return warning validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+      it('should return warning validation errors, one per line, with exit code 0', async () => {
+        nock('https://api.swaggerhub.com/standardization')
+          .post(`/${orgName}/scan`)
+          .reply(200, {
+            validation: [
+              { line, description, severity }
+            ]
+          })
+
+        const { stdout, error } = await runCommand(['api:validate:local', '-o', orgName, '-f', apiPath])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
       })
     })
 
     describe('with -c flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/standardization', api => api
-        .post(`/${orgName}/scan`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command(['api:validate:local', '-c', '-o', orgName, '-f', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(0)
-      .it('should return warning validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+      it('should return warning validation errors, one per line, with exit code 0', async () => {
+        nock('https://api.swaggerhub.com/standardization')
+          .post(`/${orgName}/scan`)
+          .reply(200, {
+            validation: [
+              { line, description, severity }
+            ]
+          })
+
+        const { stdout, error } = await runCommand(['api:validate:local', '-c', '-o', orgName, '-f', apiPath])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
       })
     })
 
     describe('with --fail-on-critical flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/standardization', api => api
-        .post(`/${orgName}/scan`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command([
-        'api:validate:local', '--fail-on-critical', '-o', orgName, '-f', apiPath
-      ]) // swaggerhub api:validate o/a/v
-      .exit(0)
-      .it('should return warning validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+      it('should return warning validation errors, one per line, with exit code 0', async () => {
+        nock('https://api.swaggerhub.com/standardization')
+          .post(`/${orgName}/scan`)
+          .reply(200, {
+            validation: [
+              { line, description, severity }
+            ]
+          })
+
+        const { stdout, error } = await runCommand([
+          'api:validate:local', '--fail-on-critical', '-o', orgName, '-f', apiPath
+        ])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
       })
     })
   })
 
   describe('when no standardization errors present', () => {
-    test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-    .nock('https://api.swaggerhub.com/standardization', api => api
-      .post(`/${orgName}/scan`)
-      .reply(200, {
-        validation: []
-      })
-    )
-    .stdout()
-    .command(['api:validate:local', '-o', orgName, '-f', apiPath])
-    .exit(0)
-    .it('should return empty result as there is no error', ctx => {
-      expect(ctx.stdout).to.not.contains(heading)
+    it('should return empty result as there is no error', async () => {
+      nock('https://api.swaggerhub.com/standardization')
+        .post(`/${orgName}/scan`)
+        .reply(200, {
+          validation: []
+        })
+
+      const { stdout, error } = await runCommand(['api:validate:local', '-o', orgName, '-f', apiPath])
+      expect(error?.oclif?.exit).to.equal(0)
+      expect(stdout).to.not.contains(heading)
     })
   })
 
   describe('when sending a JSON file', () => {
     const severity = 'WARNING'
 
-    test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-    .nock('https://api.swaggerhub.com/standardization', api => api
-      .post(`/${orgName}/scan`)
-      .reply(200, {
-        validation: [
-          { line, description, severity }
-        ]
-      })
-    )
-    .stdout()
-    .command(['api:validate:local', '-o', orgName, '-f', jsonApiPath])
-    .exit(0)
-    .it('should return warning validation errors, one per line, with exit code 0', ctx => {
-      expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+    it('should return warning validation errors, one per line, with exit code 0', async () => {
+      nock('https://api.swaggerhub.com/standardization')
+        .post(`/${orgName}/scan`)
+        .reply(200, {
+          validation: [
+            { line, description, severity }
+          ]
+        })
+
+      const { stdout, error } = await runCommand(['api:validate:local', '-o', orgName, '-f', jsonApiPath])
+      expect(error?.oclif?.exit).to.equal(0)
+      expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
     })
   })
 })

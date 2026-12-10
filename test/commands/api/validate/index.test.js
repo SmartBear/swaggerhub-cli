@@ -1,87 +1,91 @@
-import config from '../../../../src/config/index.js'
-import { expect, test } from '@oclif/test'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import sinon from 'sinon'
+import { stubConfig } from '../../../helpers/index.js'
 
 const apiPath = 'example-org/example-api/example-ver'
-const heading = ' Line Severity Description        \n ──── ──────── ────────────────── \n'
+const heading = '  Line   Severity   Description\n ──────────────────────────────────────\n'
+
+const stubEnvUrl = SWAGGERHUB_URL => sinon.stub(process, 'env').value({ ...process.env, SWAGGERHUB_URL })
 
 describe('invalid api:validate', () => {
 
-  test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-  .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}`)
-    .reply(404, {
+  it('not found returned when fetching validation result of a non existing API', async () => {
+    stubConfig()
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}`)
+      .reply(404, {
         code: 404,
         message: `SPEC ${apiPath} not found.`
-    })
-  )
-  .command(['api:validate', apiPath])
-  .exit(2)
-  .it('not found returned when fetching validation result of a non existing API')
+      })
 
-  test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-  .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}`)
-    .reply(200, {
-      code: 200
-    })
-  )
-  .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}/standardization`)
-    .reply(404, {
+    const { error } = await runCommand(['api:validate', apiPath])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
+
+  it('not enabled returned when fetching validation result an existing', async () => {
+    stubConfig()
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}`)
+      .reply(200, {
+        code: 200
+      })
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}/standardization`)
+      .reply(404, {
         code: 404,
         message: `Org Standardization not enabled for ${apiPath.split('/')[0]}`
-     })
-  )
-  .command(['api:validate', apiPath])
-  .exit(0)
-  .it('not enabled returned when fetching validation result an existing')
+      })
 
-  test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-  .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}`)
-    .reply(200, {
-      code: 200
-    })
-  )
-  .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}/standardization`)
-    .reply(403, {
+    const { error } = await runCommand(['api:validate', apiPath])
+    expect(error?.oclif?.exit).to.equal(0)
+  })
+
+  it('an error is returned when user has no permission to access API', async () => {
+    stubConfig()
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}`)
+      .reply(200, {
+        code: 200
+      })
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}/standardization`)
+      .reply(403, {
         code: 403
-    })
-  )
-  .command(['api:validate', apiPath])
-  .exit(0)
-  .it('an error is returned when user has no permission to access API')
+      })
 
-  test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-  .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath.substring(0, apiPath.lastIndexOf('/'))}/settings/default`)
-    .reply(404, { message: 'Unknown API org1/api2' })
-  )
-  .command(['api:validate', apiPath.substring(0, apiPath.lastIndexOf('/'))])
-  .exit(2)
-  .it('not found returned when fetching default version of API')
+    const { error } = await runCommand(['api:validate', apiPath])
+    expect(error?.oclif?.exit).to.equal(0)
+  })
 
-  test.env({ SWAGGERHUB_URL: 'https://example.com/v1' })
-  .nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}`)
-    .reply(200, {
-      code: 200
-    })
-  )
-  .nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}/standardization`)
-    .reply(404)
-  )
-  .nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}/validation`)
-    .reply(404)
-  )
-  .stdout()
-  .command(['api:validate', apiPath])
-  .exit(0)
-  .it('should not display output if fallback endpoint returns 404', ctx => {
-    expect(ctx.stdout).to.not.contains(`${heading}`)
+  it('not found returned when fetching default version of API', async () => {
+    stubConfig()
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath.substring(0, apiPath.lastIndexOf('/'))}/settings/default`)
+      .reply(404, { message: 'Unknown API org1/api2' })
+
+    const { error } = await runCommand(['api:validate', apiPath.substring(0, apiPath.lastIndexOf('/'))])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
+
+  it('should not display output if fallback endpoint returns 404', async () => {
+    stubEnvUrl('https://example.com/v1')
+    nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}`)
+      .reply(200, {
+        code: 200
+      })
+    nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}/standardization`)
+      .reply(404)
+    nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}/validation`)
+      .reply(404)
+
+    const { stdout, error } = await runCommand(['api:validate', apiPath])
+    expect(error?.oclif?.exit).to.equal(0)
+    expect(stdout).to.not.contains(`${heading}`)
   })
 })
 
@@ -90,32 +94,29 @@ describe('valid api:validate for swaggerhub on-premise <= 2.4.1', () => {
   const line = 10
   const severity = 'warning'
 
-  test.env({ SWAGGERHUB_URL: 'https://example.com/v1' })
-  .nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}`)
-    .reply(200, {
-      code: 200
-    })
-  )
-  .nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}/standardization`)
-    .reply(200, {
-      validation: []
-    })
-  )
-  .nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-    .get(`/${apiPath}/validation`)
-    .reply(200, {
-      validation: [
-        { line, description, severity }
-      ]
-    })
-  )
-  .stdout()
-  .command(['api:validate', apiPath])
-  .exit(0)
-  .it('should fall back to legacy /validation endpoint and return errors', ctx => {
-    expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+  it('should fall back to legacy /validation endpoint and return errors', async () => {
+    stubEnvUrl('https://example.com/v1')
+    nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}`)
+      .reply(200, {
+        code: 200
+      })
+    nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}/standardization`)
+      .reply(200, {
+        validation: []
+      })
+    nock('https://example.com/v1/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}/validation`)
+      .reply(200, {
+        validation: [
+          { line, description, severity }
+        ]
+      })
+
+    const { stdout, error } = await runCommand(['api:validate', apiPath])
+    expect(error?.oclif?.exit).to.equal(0)
+    expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
   })
 })
 
@@ -123,78 +124,49 @@ describe('valid api:validate', () => {
   const description = 'sample description'
   const line = 10
 
+  beforeEach(() => stubConfig())
+
+  const mockValidation = validation => {
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}`)
+      .reply(200, {
+        code: 200
+      })
+    nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+      .get(`/${apiPath}/standardization`)
+      .reply(200, { validation })
+  }
+
   describe('with critical errors present', () => {
     const severity = 'critical'
 
     describe('without -c flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}`)
-        .reply(200, {
-          code: 200
-        })
-      )
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}/standardization`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command(['api:validate', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(0)
-      .it('should return validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity} ${description}`)
+      it('should return validation errors, one per line, with exit code 0', async () => {
+        mockValidation([{ line, description, severity }])
+
+        const { stdout, error } = await runCommand(['api:validate', apiPath])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}   ${description}`)
       })
     })
 
     describe('with -c flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}`)
-        .reply(200, {
-          code: 200
-        })
-      )
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}/standardization`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-          })
-      )
-      .stdout()
-      .command(['api:validate', '-c', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(1)
-      .it('should return validation errors, one per line, with exit code 1', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity} ${description}`)
+      it('should return validation errors, one per line, with exit code 1', async () => {
+        mockValidation([{ line, description, severity }])
+
+        const { stdout, error } = await runCommand(['api:validate', '-c', apiPath])
+        expect(error?.oclif?.exit).to.equal(1)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}   ${description}`)
       })
     })
-    
+
     describe('with --fail-on-critical flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}`)
-        .reply(200, {
-          code: 200
-        })
-      )
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}/standardization`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-          })
-      )
-      .stdout()
-      .command(['api:validate', '--fail-on-critical', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(1)
-      .it('should return validation errors, one per line, with exit code 1', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity} ${description}`)
+      it('should return validation errors, one per line, with exit code 1', async () => {
+        mockValidation([{ line, description, severity }])
+
+        const { stdout, error } = await runCommand(['api:validate', '--fail-on-critical', apiPath])
+        expect(error?.oclif?.exit).to.equal(1)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}   ${description}`)
       })
     })
   })
@@ -203,122 +175,64 @@ describe('valid api:validate', () => {
     const severity = 'WARNING'
 
     describe('without -c flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}`)
-        .reply(200, {
-          code: 200
-        })
-      )
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}/standardization`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-          })
-      )
-      .stdout()
-      .command(['api:validate', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(0)
-      .it('should return warning validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+      it('should return warning validation errors, one per line, with exit code 0', async () => {
+        mockValidation([{ line, description, severity }])
+
+        const { stdout, error } = await runCommand(['api:validate', apiPath])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
       })
     })
 
     describe('with -c flag', () => {
+      it('should return warning validation errors, one per line, with exit code 0', async () => {
+        mockValidation([{ line, description, severity }])
 
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}`)
-        .reply(200, {
-          code: 200
-        })
-      )
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}/standardization`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-          })
-      )
-      .stdout()
-      .command(['api:validate', '-c', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(0)
-      .it('should return warning validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+        const { stdout, error } = await runCommand(['api:validate', '-c', apiPath])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
       })
     })
 
     describe('with --fail-on-critical flag', () => {
-      test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}`)
-        .reply(200, {
-          code: 200
-        })
-      )
-      .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-        .get(`/${apiPath}/standardization`)
-        .reply(200, {
-          validation: [
-            { line, description, severity }
-          ]
-        })
-      )
-      .stdout()
-      .command(['api:validate', '--fail-on-critical', apiPath]) // swaggerhub api:validate o/a/v
-      .exit(0)
-      .it('should return warning validation errors, one per line, with exit code 0', ctx => {
-        expect(ctx.stdout).to.contain(`${heading} ${line}   ${severity}  ${description}`)
+      it('should return warning validation errors, one per line, with exit code 0', async () => {
+        mockValidation([{ line, description, severity }])
+
+        const { stdout, error } = await runCommand(['api:validate', '--fail-on-critical', apiPath])
+        expect(error?.oclif?.exit).to.equal(0)
+        expect(stdout).to.contain(`${heading}  ${line}     ${severity}    ${description}`)
       })
     })
   })
 
   describe('when no standardization errors present', () => {
-    test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-    .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-      .get(`/${apiPath}`)
-      .reply(200, {
-        code: 200
-      })
-    )
-    .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-      .get(`/${apiPath}/standardization`)
-      .reply(200, {
-        validation: []
-        })
-    )
-    .stdout()
-    .command(['api:validate', apiPath])
-    .exit(0)
-    .it('should return empty result as there is no error', ctx => {
-      expect(ctx.stdout).to.contain('')
+    it('should return empty result as there is no error', async () => {
+      mockValidation([])
+
+      const { stdout, error } = await runCommand(['api:validate', apiPath])
+      expect(error?.oclif?.exit).to.equal(0)
+      expect(stdout).to.contain('')
     })
 
-    test.stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-    .nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } }, api => api
-      .get(`/${apiPath}`)
-      .reply(200, {
-        code: 200
-      })
-    )
-    .nock('https://api.swaggerhub.com/apis', api => api
-      .get(`/${apiPath.substring(0, apiPath.lastIndexOf('/'))}/settings/default`)
-      .reply(200, { 
-        version: apiPath.substring(apiPath.lastIndexOf('/')+1) 
-      })
-      .get(`/${apiPath}/standardization`)
-      .reply(200, {
-        validation: []
-      })
-    )
-    .stdout()
-    .command(['api:validate', apiPath.substring(0, apiPath.lastIndexOf('/'))])
-    .exit(0)
-    .it('should resolve version and return empty result as there is no error', ctx => {
-      expect(ctx.stdout).to.contain('')
+    it('should resolve version and return empty result as there is no error', async () => {
+      nock('https://api.swaggerhub.com/apis', { reqheaders: { Accept: 'application/json' } })
+        .get(`/${apiPath}`)
+        .reply(200, {
+          code: 200
+        })
+      nock('https://api.swaggerhub.com/apis')
+        .get(`/${apiPath.substring(0, apiPath.lastIndexOf('/'))}/settings/default`)
+        .reply(200, {
+          version: apiPath.substring(apiPath.lastIndexOf('/') + 1)
+        })
+        .get(`/${apiPath}/standardization`)
+        .reply(200, {
+          validation: []
+        })
+
+      const { stdout, error } = await runCommand(['api:validate', apiPath.substring(0, apiPath.lastIndexOf('/'))])
+      expect(error?.oclif?.exit).to.equal(0)
+      expect(stdout).to.contain('')
     })
   })
 })

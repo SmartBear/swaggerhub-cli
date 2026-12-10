@@ -1,4 +1,5 @@
-import { expect, test } from '@oclif/test'
+import { expect } from 'chai'
+import sinon from 'sinon'
 import fs from 'node:fs'
 import * as mock from '../resources/config.js'
 import { isEqual } from '../../src/utils/general.js'
@@ -15,19 +16,42 @@ const createEmptyConfigFile = () => writeJSONSync(mock.configFilePath, {})
 const createConfigFile = () => writeJSONSync(mock.configFilePath, mock.config)
 const createConfigFileWithConfig = config => writeJSONSync(mock.configFilePath, config)
 
+// Sets environment variables for the current test; restored in afterEach.
+let savedEnv
+const setEnv = vars => {
+  savedEnv = { ...Object.fromEntries(Object.keys(vars).map(k => [k, process.env[k]])), ...savedEnv }
+  Object.assign(process.env, vars)
+}
+const restoreEnv = () => {
+  for (const [k, v] of Object.entries(savedEnv ?? {})) {
+    if (v === undefined) delete process.env[k]
+    else process.env[k] = v
+  }
+  savedEnv = undefined
+}
+
 describe('config ', () => {
   before(() => global.configFilePath = mock.configFilePath)
 
   after(() => delete global.configFilePath)
 
+  // Keep tests hermetic: env vars override the config file in getConfig().
+  beforeEach(() => {
+    setEnv({})
+    for (const k of ['SWAGGERHUB_URL', 'SWAGGERHUB_API_KEY']) {
+      savedEnv[k] = process.env[k]
+      delete process.env[k]
+    }
+  })
+
   afterEach(() => {
+    restoreEnv()
     removeSync(mock.configFilePath) // Will fail silently if file doesn't exist.
   })
 
   describe('setConfig', () => {
-    test
-    .do(createConfigFile)
-    .it('it should update the contents of config file', () => {
+    it('it should update the contents of config file', () => {
+      createConfigFile()
       const mockUpdate = {
         ...readJSONSync(mock.configFilePath),
         SWAGGERHUB_URL: 'http://update.test'
@@ -38,120 +62,103 @@ describe('config ', () => {
         .to.equal(true)
     })
 
-    test
-      .stub(fileIO, 'readJSON', stub => stub.throws(new Error('Failed to read')))
-      .do(setConfig)
-      .catch(err => expect(err.message).to.match(/failed to read/i))
-      .it('should throw an error if it fails to read the file.')
+    it('should throw an error if it fails to read the file.', () => {
+      sinon.stub(fileIO, 'readJSON').throws(new Error('Failed to read'))
+      expect(() => setConfig()).to.throw(/failed to read/i)
+    })
 
 
-    test
-      .stub(fileIO, 'readJSON', stub => stub.returns({}))
-      .stub(fileIO, 'writeJSON', stub => stub.throws(new Error('Failed to write')))
-      .do(setConfig)
-      .catch(err => expect(err.message).to.match(/failed to write/i))
-      .it('should throw an error if it fails to write the file')
+    it('should throw an error if it fails to write the file', () => {
+      sinon.stub(fileIO, 'readJSON').returns({})
+      sinon.stub(fileIO, 'writeJSON').throws(new Error('Failed to write'))
+      expect(() => setConfig()).to.throw(/failed to write/i)
+    })
   })
 
   describe('getConfig', () => {
-    test
-    .do(createConfigFile)
-    .it('it should return the contents of config file', () => {
+    it('it should return the contents of config file', () => {
+      createConfigFile()
       expect(isEqual(getConfig(), mock.config)).to.equal(true)
     })
 
-    test
-    .do(createEmptyConfigFile)
-    .env({ SWAGGERHUB_URL: envShubUrl })
-    .it('should return the configured Swagger URL from environmental variable', () => {
+    it('should return the configured Swagger URL from environmental variable', () => {
+      createEmptyConfigFile()
+      setEnv({ SWAGGERHUB_URL: envShubUrl })
       expect(getConfig().SWAGGERHUB_URL).to.equal(envShubUrl)
     })
 
-    test
-    .do(createConfigFile)
-    .env({ SWAGGERHUB_URL: envShubUrl })
-    .it('should prioritise environmental variable Swagger URL', () => {
+    it('should prioritise environmental variable Swagger URL', () => {
+      createConfigFile()
+      setEnv({ SWAGGERHUB_URL: envShubUrl })
       setConfig({ SWAGGERHUB_API_KEY: 'https://file.swaggerhub.com' })
       expect(getConfig().SWAGGERHUB_URL).to.equal(envShubUrl)
     })
 
-    test
-    .do(createEmptyConfigFile)
-    .env({ SWAGGERHUB_API_KEY: envApiKey })
-    .it('should return the configured API key from environmental variable', () => {
+    it('should return the configured API key from environmental variable', () => {
+      createEmptyConfigFile()
+      setEnv({ SWAGGERHUB_API_KEY: envApiKey })
         expect(getConfig().SWAGGERHUB_API_KEY).to.equal(envApiKey)
     })
 
-    test
-    .do(createConfigFile)
-    .env({ SWAGGERHUB_API_KEY: envApiKey })
-    .it('should prioritise environmental variable API key', () => {
+    it('should prioritise environmental variable API key', () => {
+      createConfigFile()
+      setEnv({ SWAGGERHUB_API_KEY: envApiKey })
       setConfig({ SWAGGERHUB_API_KEY: 'abcdef00-file-1234-5678-97e0b583f1b9' })
       expect(getConfig().SWAGGERHUB_API_KEY).to.equal(envApiKey)
     })
   })
 
   describe('trailing slashes in SWAGGERHUB_URL', () => {
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://myorg.swaggerhub.com/v1/' }))
-    .it('should be removed from the configured url', () => {
+    it('should be removed from the configured url', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://myorg.swaggerhub.com/v1/' })
       expect(getConfig().SWAGGERHUB_URL).to.equal('https://myorg.swaggerhub.com/v1')
     })
 
-    test
-    .do(createEmptyConfigFile)
-    .env({ SWAGGERHUB_URL: 'https://myorg.swaggerhub.com/v1//' })
-    .it('should be removed from the environmental variable url', () => {
+    it('should be removed from the environmental variable url', () => {
+      createEmptyConfigFile()
+      setEnv({ SWAGGERHUB_URL: 'https://myorg.swaggerhub.com/v1//' })
       expect(getConfig().SWAGGERHUB_URL).to.equal('https://myorg.swaggerhub.com/v1')
     })
 
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://myorg.swaggerhub.com/v1/' }))
-    .it('should not make an on-premise url invalid', () => {
+    it('should not make an on-premise url invalid', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://myorg.swaggerhub.com/v1/' })
       expect(isURLValid()).to.equal(true)
     })
   })
 
   describe('isURLValid', () => {
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' }))
-    .it('it should return true when using saas api url', () => {
+    it('it should return true when using saas api url', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://api.swaggerhub.com' })
       expect(isURLValid()).to.equal(true)
     })
 
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://api.test.swaggerhub.com' }))
-    .it('it should return true when using lower envs api url', () => {
+    it('it should return true when using lower envs api url', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'https://api.test.swaggerhub.com' })
       expect(isURLValid()).to.equal(true)
     })
 
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://api.swaggerhub.com' }))
-    .it('it should return true when using http', () => {
+    it('it should return true when using http', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://api.swaggerhub.com' })
       expect(isURLValid()).to.equal(true)
     })
 
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://api.swaggerhub.com/apis' }))
-    .it('it should return false when incorrect saas url', () => {
+    it('it should return false when incorrect saas url', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://api.swaggerhub.com/apis' })
       expect(isURLValid()).to.equal(false)
     })
 
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://api.swaggerhub.com/v1' }))
-    .it('it should return false when using saas with /v1 path', () => {
+    it('it should return false when using saas with /v1 path', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://api.swaggerhub.com/v1' })
       expect(isURLValid()).to.equal(false)
     })
 
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://myorg.swaggerhub.com/v1' }))
-    .it('it should return true when using on-premise with /v1 path', () => {
+    it('it should return true when using on-premise with /v1 path', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://myorg.swaggerhub.com/v1' })
       expect(isURLValid()).to.equal(true)
     })
 
-    test
-    .do(() => createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://localhost:8088' }))
-    .it('it should return true when using Swagger on localhost', () => {
+    it('it should return true when using Swagger on localhost', () => {
+      createConfigFileWithConfig({ SWAGGERHUB_URL: 'http://localhost:8088' })
       expect(isURLValid()).to.equal(true)
     })
   })

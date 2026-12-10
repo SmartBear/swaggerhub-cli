@@ -1,8 +1,9 @@
-import { ux, Args } from '@oclif/core'
+import { Args } from '@oclif/core'
 import { getApi } from '../../requests/api.js'
 import { getResponseContent } from '../../support/command/handle-response.js'
 import { getApiIdentifierArg } from '../../support/command/parse-input.js'
 import BaseCommand from '../../support/command/base-command.js'
+import { renderTable } from '../../support/command/print-table.js'
 
 class ListIntegrationCommand extends BaseCommand {
   constructor(...props) {
@@ -19,19 +20,12 @@ class ListIntegrationCommand extends BaseCommand {
 
   async logIntegration(response) {
     const { integrations } = JSON.parse(await getResponseContent(response))
-    ux.table(integrations, {
-      id: {
-        header: 'ID',
-        minWidth: 38
-      },
-      name: {},
-      configType: {
-        header: 'Type'
-      },
-      enabled: {}
-    }, {
-        printLine: this.log.bind(this)
-    })
+    this.log(renderTable(integrations, [
+      { key: 'id', name: 'ID' },
+      'name',
+      { key: 'configType', name: 'Type' },
+      'enabled'
+    ]))
   }
 
   async listIntegrations(apiPath) {
