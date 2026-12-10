@@ -5,7 +5,7 @@ description: Use the Swagger CLI (`swaggerhub`) to manage APIs, domains, project
 
 # Swagger CLI (`swaggerhub`)
 
-Install: `npm i -g swaggerhub-cli` (Node.js >= 22.9). Run `swaggerhub <command> --help` for exact flags; it is the source of truth.
+Install: `npm i -g swaggerhub-cli` (Node.js >= 22.22.2). Run `swaggerhub <command> --help` for exact flags; it is the source of truth.
 
 ## Authentication
 
