@@ -1,6 +1,10 @@
 import nock from 'nock'
 import sinon from 'sinon'
 
+// Local runs fail bc of colors
+process.env.FORCE_COLOR = '0'
+process.env.NO_COLOR = '1'
+
 // Mocha root hooks (registered in .mocharc.json). They replace the automatic
 // cleanup that fancy-test did: restore sinon stubs and make sure every nock
 // interceptor set up by a test was actually called.
