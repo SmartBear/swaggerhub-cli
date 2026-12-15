@@ -47,6 +47,26 @@ describe('valid project:list', () => {
         expect(stdout).to.contain('test_project_2')
     })
 
+    it('renders multiple apis and domains as comma-separated values', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
+            .get('/')
+            .reply(200, {
+                projects: [{
+                    name: 'multi',
+                    owner: validOrgName,
+                    description: 'd',
+                    apis: ['api1', 'api2'],
+                    domains: ['dom1', 'dom2']
+                }]
+            })
+
+        const { stdout, error } = await runCommand(['project:list'])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('api1,api2')
+        expect(stdout).to.contain('dom1,dom2')
+    })
+
     it('runs project:list with org name', async () => {
         stubConfig(shubUrl)
         nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
