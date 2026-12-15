@@ -1,5 +1,7 @@
-import { expect, test } from '@oclif/test'
-import config from '../../../src/config/index.js'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import { stubConfig } from '../../helpers/index.js'
 const validApi = 'org/api/1.0.0'
 const validPath = 'org/api/1.0.0/integrations/integration-id'
 const shubUrl = 'https://test-api.swaggerhub.com'
@@ -13,53 +15,50 @@ const integrationResponse = {
   }
 
 describe('valid integration:get', () => {
-  test
-    .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-    .nock(`${shubUrl}/apis`, { reqheaders: { Accept: 'application/json' } }, integration => integration
+  it('runs integration:get with valid integration', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}/apis`, { reqheaders: { Accept: 'application/json' } })
       .get(`/${validPath}`)
       .reply(200, integrationResponse)
-    )
-    .stdout()
-    .command(['integration:get', `${validApi}/integration-id`])
-    .it('runs integration:get with valid integration', ctx => {
-      expect(ctx.stdout).to.contain(JSON.stringify(integrationResponse, null, 2))
-    })
+
+    const { stdout, error } = await runCommand(['integration:get', `${validApi}/integration-id`])
+    expect(error).to.be.undefined
+    expect(stdout).to.contain(JSON.stringify(integrationResponse, null, 2))
+  })
 })
 
 describe('invalid integration:get command issues', () => {
-  test
-    .command(['integration:get'])
-    .exit(2)
-    .it('runs integration:get with no identifier provided')
+  it('runs integration:get with no identifier provided', async () => {
+    const { error } = await runCommand(['integration:get'])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
 
-  test
-    .command(['integration:get', 'owner/api/version'])
-    .exit(2)
-    .it('runs integration:get with api version identifier provided')
+  it('runs integration:get with api version identifier provided', async () => {
+    const { error } = await runCommand(['integration:get', 'owner/api/version'])
+    expect(error?.oclif?.exit).to.equal(2)
+  })
 })
 
 describe('invalid integration:get', () => {
-  test
-    .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-    .nock(`${shubUrl}/apis`, integration => integration
+  it('runs integration:get with an integration that doesn\'t exist', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}/apis`)
       .get(`/${validPath}`)
       .reply(404, { message: 'The specified API or integration ID was not found' })
-    )
-    .command(['integration:get', `${validApi}/integration-id`])
-    .catch(ctx => {
-      expect(ctx.message).to.equal('The specified API or integration ID was not found')
-    })
-    .it('runs integration:get with an integration that doesn\'t exist')
 
-  test
-    .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-    .nock(`${shubUrl}/apis`, integration => integration
+    const { error } = await runCommand(['integration:get', `${validApi}/integration-id`])
+    expect(error).to.exist
+    expect(error.message).to.equal('The specified API or integration ID was not found')
+  })
+
+  it('runs integration:get with an API that doesn\'t exist', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}/apis`)
       .get(`/${validPath}`)
       .reply(404, { message: 'Unknown API org/api:1.0.0' })
-    )
-    .command(['integration:get', `${validApi}/integration-id`])
-    .catch(ctx => {
-      expect(ctx.message).to.equal('Unknown API org/api:1.0.0')
-    })
-    .it('runs integration:get with an API that doesn\'t exist')
+
+    const { error } = await runCommand(['integration:get', `${validApi}/integration-id`])
+    expect(error).to.exist
+    expect(error.message).to.equal('Unknown API org/api:1.0.0')
+  })
 })

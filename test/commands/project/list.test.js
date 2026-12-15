@@ -1,5 +1,7 @@
-import { expect, test } from '@oclif/test'
-import config from '../../../src/config/index.js'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import { stubConfig } from '../../helpers/index.js'
 const validOrgName = 'MyTestOrg'
 const shubUrl = 'https://test.api.swaggerhub.com'
 const projectsResponse = {
@@ -22,109 +24,124 @@ const projectsResponse = {
 }
 
 describe('valid project:list', () => {
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+    it('runs project:list with no arguments and finds no projects', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get('/')
             .reply(200, { 'projects': [] })
-        )
-        .stdout()
-        .command(['project:list'])
-        .it('runs project:list with no arguments and finds no projects', ctx => {
-            expect(ctx.stdout).to.contain('No projects found.')
-        })
 
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+        const { stdout, error } = await runCommand(['project:list'])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('No projects found.')
+    })
+
+    it('runs project:list with no arguments ands finds 2 projects', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get('/')
             .reply(200, projectsResponse)
-        )
-        .stdout()
-        .command(['project:list'])
-        .it('runs project:list with no arguments ands finds 2 projects', ctx => {
-            expect(ctx.stdout).to.contain('test_project_1')
-            expect(ctx.stdout).to.contain('test_project_2')
-        })
 
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+        const { stdout, error } = await runCommand(['project:list'])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('test_project_1')
+        expect(stdout).to.contain('test_project_2')
+    })
+
+    it('renders multiple apis and domains as comma-separated values', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
+            .get('/')
+            .reply(200, {
+                projects: [{
+                    name: 'multi',
+                    owner: validOrgName,
+                    description: 'd',
+                    apis: ['api1', 'api2'],
+                    domains: ['dom1', 'dom2']
+                }]
+            })
+
+        const { stdout, error } = await runCommand(['project:list'])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('api1,api2')
+        expect(stdout).to.contain('dom1,dom2')
+    })
+
+    it('runs project:list with org name', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get(`/${validOrgName}`)
             .reply(200, projectsResponse)
-        )
-        .stdout()
-        .command(['project:list', validOrgName])
-        .it('runs project:list with org name', ctx => {
-            expect(ctx.stdout).to.contain('test_project_1')
-            expect(ctx.stdout).to.contain('test_project_2')
-        })
 
-    const queryTest = (flags, query) => test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+        const { stdout, error } = await runCommand(['project:list', validOrgName])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('test_project_1')
+        expect(stdout).to.contain('test_project_2')
+    })
+
+    const queryTest = async (flags, query) => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get(`/${validOrgName}`)
             .query(query)
             .reply(200, projectsResponse)
-        )
-        .stdout()
-        .command(['project:list', validOrgName, ...flags])
 
-    queryTest(['--limit', '5'], { limit: 5 })
-        .it('passes --limit as a query param', ctx => {
-            expect(ctx.stdout).to.contain('test_project_1')
-        })
+        const { stdout, error } = await runCommand(['project:list', validOrgName, ...flags])
+        expect(error).to.be.undefined
+        return stdout
+    }
 
-    queryTest(['-l', '5'], { limit: 5 })
-        .it('accepts -l as shorthand for --limit', ctx => {
-            expect(ctx.stdout).to.contain('test_project_1')
-        })
+    it('passes --limit as a query param', async () => {
+        expect(await queryTest(['--limit', '5'], { limit: 5 })).to.contain('test_project_1')
+    })
 
-    queryTest(['--page', '2'], { page: 2 })
-        .it('passes --page as a query param', ctx => {
-            expect(ctx.stdout).to.contain('test_project_1')
-        })
+    it('accepts -l as shorthand for --limit', async () => {
+        expect(await queryTest(['-l', '5'], { limit: 5 })).to.contain('test_project_1')
+    })
 
-    queryTest(['--order', 'DESC'], { order: 'DESC' })
-        .it('passes --order as a query param', ctx => {
-            expect(ctx.stdout).to.contain('test_project_1')
-        })
+    it('passes --page as a query param', async () => {
+        expect(await queryTest(['--page', '2'], { page: 2 })).to.contain('test_project_1')
+    })
 
-    queryTest(['--limit', '2', '--page', '1', '--order', 'ASC'], { limit: 2, page: 1, order: 'ASC' })
-        .it('passes combined paging flags', ctx => {
-            expect(ctx.stdout).to.contain('test_project_2')
-        })
+    it('passes --order as a query param', async () => {
+        expect(await queryTest(['--order', 'DESC'], { order: 'DESC' })).to.contain('test_project_1')
+    })
 
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+    it('passes combined paging flags', async () => {
+        const flags = ['--limit', '2', '--page', '1', '--order', 'ASC']
+        const stdout = await queryTest(flags, { limit: 2, page: 1, order: 'ASC' })
+        expect(stdout).to.contain('test_project_2')
+    })
+
+    it('prints no projects message for an empty page', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get(`/${validOrgName}`)
             .query({ page: 3 })
             .reply(200, { projects: [] })
-        )
-        .stdout()
-        .command(['project:list', validOrgName, '--page', '3'])
-        .it('prints no projects message for an empty page', ctx => {
-            expect(ctx.stdout).to.contain('No projects found.')
-        })
+
+        const { stdout, error } = await runCommand(['project:list', validOrgName, '--page', '3'])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('No projects found.')
+    })
 })
 
 describe('invalid project:list', () => {
-    test
-        .stdout()
-        .command(['project:list', '--order', 'SIDEWAYS'])
-        .catch(err => expect(err.message).to.contain('Expected --order=SIDEWAYS'))
-        .it('rejects an invalid --order')
+    it('rejects an invalid --order', async () => {
+        const { error } = await runCommand(['project:list', '--order', 'SIDEWAYS'])
+        expect(error).to.exist
+        expect(error.message).to.contain('Expected --order=SIDEWAYS')
+    })
 
-    test
-        .stdout()
-        .command(['project:list', '--limit', '0'])
-        .catch(err => expect(err.message).to.contain('Expected an integer greater than or equal to 1'))
-        .it('rejects --limit below 1')
+    it('rejects --limit below 1', async () => {
+        const { error } = await runCommand(['project:list', '--limit', '0'])
+        expect(error).to.exist
+        expect(error.message).to.contain('Expected an integer greater than or equal to 1')
+    })
 
-    test
-        .stdout()
-        .command(['project:list', '--limit', '101'])
-        .catch(err => expect(err.message).to.contain('Expected an integer less than or equal to 100'))
-        .it('rejects --limit above 100')
+    it('rejects --limit above 100', async () => {
+        const { error } = await runCommand(['project:list', '--limit', '101'])
+        expect(error).to.exist
+        expect(error.message).to.contain('Expected an integer less than or equal to 100')
+    })
 })

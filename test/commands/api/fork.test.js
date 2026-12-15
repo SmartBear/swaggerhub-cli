@@ -1,80 +1,75 @@
-import { expect, test } from '@oclif/test'
-import config from '../../../src/config/index.js'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import { stubConfig } from '../../helpers/index.js'
+
 const shubUrl = 'https://api.swaggerhub.com'
 const forkBody = { owner: 'myorg', name: 'api-fork', version: '2.0.0' }
 
 describe('valid api:fork', () => {
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .post('/apis/org/name/1.0.0/fork', forkBody)
-          .reply(201)
-      )
-      .stdout()
-      .command(['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0'])
-      .it('runs api:fork without optional flags', ctx => {
-        expect(ctx.stdout).to.contain('Forked API \'org/name/1.0.0\' as \'myorg/api-fork/2.0.0\'')
-      })
+  beforeEach(() => stubConfig(shubUrl))
 
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .post('/apis/org/name/1.0.0/fork', { ...forkBody, project: 'proj', private: true })
-          .reply(201)
-      )
-      .stdout()
-      .command(['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0', '--project', 'proj', '--visibility', 'private'])
-      .it('sends project and private=true', ctx => {
-        expect(ctx.stdout).to.contain('Forked API')
-      })
+  it('runs api:fork without optional flags', async () => {
+    nock(`${shubUrl}`)
+      .post('/apis/org/name/1.0.0/fork', forkBody)
+      .reply(201)
 
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .post('/apis/org/name/1.0.0/fork', { ...forkBody, private: false })
-          .reply(201)
-      )
-      .stdout()
-      .command(['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0', '--visibility', 'public'])
-      .it('sends private=false for public visibility', ctx => {
-        expect(ctx.stdout).to.contain('Forked API')
-      })
+    const { stdout, error } = await runCommand(['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0'])
+    expect(error).to.be.undefined
+    expect(stdout).to.contain('Forked API \'org/name/1.0.0\' as \'myorg/api-fork/2.0.0\'')
+  })
+
+  it('sends project and private=true', async () => {
+    nock(`${shubUrl}`)
+      .post('/apis/org/name/1.0.0/fork', { ...forkBody, project: 'proj', private: true })
+      .reply(201)
+
+    const { stdout, error } = await runCommand(
+      ['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0', '--project', 'proj', '--visibility', 'private']
+    )
+    expect(error).to.be.undefined
+    expect(stdout).to.contain('Forked API')
+  })
+
+  it('sends private=false for public visibility', async () => {
+    nock(`${shubUrl}`)
+      .post('/apis/org/name/1.0.0/fork', { ...forkBody, private: false })
+      .reply(201)
+
+    const { stdout, error } = await runCommand(
+      ['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0', '--visibility', 'public']
+    )
+    expect(error).to.be.undefined
+    expect(stdout).to.contain('Forked API')
+  })
 })
 
 describe('failing api:fork', () => {
-  test
-      .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-      .nock(`${shubUrl}`, api => api
-          .post('/apis/org/name/1.0.0/fork', forkBody)
-          .reply(409, { code: 409, message: 'Version already exists' })
-      )
-      .stdout()
-      .command(['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0'])
-      .exit(2)
-      .it('handles 409 from api:fork', ctx => {
-        expect(ctx.stdout).to.contain('Forking API')
-      })
+  it('handles 409 from api:fork', async () => {
+    stubConfig(shubUrl)
+    nock(`${shubUrl}`)
+      .post('/apis/org/name/1.0.0/fork', forkBody)
+      .reply(409, { code: 409, message: 'Version already exists' })
+
+    const { stdout, error } = await runCommand(['api:fork', 'org/name/1.0.0', 'myorg/api-fork/2.0.0'])
+    expect(error?.oclif?.exit).to.equal(2)
+    expect(stdout).to.contain('Forking API')
+  })
 })
 
 describe('invalid api:fork command', () => {
-  test
-      .command(['api:fork'])
-      .catch(err => {
-        expect(err.message).to.contain('Missing 2 required args')
-      })
-      .it('requires both arguments')
+  it('requires both arguments', async () => {
+    const { error } = await runCommand(['api:fork'])
+    expect(error?.message).to.contain('Missing 2 required args')
+  })
 
-  test
-      .command(['api:fork', 'org/name', 'myorg/api-fork/2.0.0'])
-      .catch(err => {
-        expect(err.message).to.contain('Argument must match')
-      })
-      .it('requires a version in the source identifier')
+  it('requires a version in the source identifier', async () => {
+    const { error } = await runCommand(['api:fork', 'org/name', 'myorg/api-fork/2.0.0'])
+    expect(error?.message).to.contain('Argument must match')
+  })
 
-  test
-      .command(['api:fork', 'org/name/1.0.0', 'myorg/api-fork'])
-      .catch(err => {
-        expect(err.message).to.contain('Argument must match NEW_OWNER/NEW_API_NAME/NEW_VERSION format')
-      })
-      .it('rejects an incomplete target')
+  it('rejects an incomplete target', async () => {
+    const { error } = await runCommand(['api:fork', 'org/name/1.0.0', 'myorg/api-fork'])
+    expect(error?.message).to.contain('Argument must match NEW_OWNER/NEW_API_NAME/NEW_VERSION format')
+  })
 })

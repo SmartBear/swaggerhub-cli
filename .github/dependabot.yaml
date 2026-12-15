@@ -8,6 +8,7 @@ updates:
       oclif:
         patterns:
         - '@oclif*'
+        - 'oclif'
       dev-dependencies:
         dependency-type: 'development'
       

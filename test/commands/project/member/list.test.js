@@ -1,5 +1,7 @@
-import { expect, test } from '@oclif/test'
-import config from '../../../../src/config/index.js'
+import { expect } from 'chai'
+import { runCommand } from '@oclif/test'
+import nock from 'nock'
+import { stubConfig } from '../../../helpers/index.js'
 const validIdentifier= 'testowner/testproject'
 const shubUrl = 'https://test.api.swaggerhub.com'
 const membersResponse = {
@@ -16,52 +18,50 @@ const membersResponse = {
 }
 
 describe('valid project:member:list', () => {
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+    it('runs project:member:list ands finds no members', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get(`/${validIdentifier}/members`)
             .reply(200, { members: [] })
-        )
-        .stdout()
-        .command(['project:member:list', validIdentifier])
-        .it('runs project:member:list ands finds no members', ctx => {
-            expect(ctx.stdout).to.contain('No members found.')
-        })
 
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+        const { stdout, error } = await runCommand(['project:member:list', validIdentifier])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('No members found.')
+    })
+
+    it('runs project:member:list and finds one member', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get(`/${validIdentifier}/members`)
             .reply(200, membersResponse)
-        )
-        .stdout()
-        .command(['project:member:list', validIdentifier])
-        .it('runs project:member:list and finds one member', ctx => {
-            expect(ctx.stdout).to.contain('testuser                USER')
-        })
+
+        const { stdout, error } = await runCommand(['project:member:list', validIdentifier])
+        expect(error).to.be.undefined
+        expect(stdout).to.contain('testuser   USER')
+    })
 })
 
 describe('invalid project:list command issues', () => {
-    test
-        .command(['project:member:list'])
-        .exit(2)
-        .it('runs project:member:list with an no identifier')
+    it('runs project:member:list with an no identifier', async () => {
+        const { error } = await runCommand(['project:member:list'])
+        expect(error?.oclif?.exit).to.equal(2)
+    })
 
-    test
-        .command(['project:member:list', 'testowner'])
-        .exit(2)
-        .it('runs project:member:list with an no project name')
+    it('runs project:member:list with an no project name', async () => {
+        const { error } = await runCommand(['project:member:list', 'testowner'])
+        expect(error?.oclif?.exit).to.equal(2)
+    })
 })
 
 describe('invalid project:list', () => {
-    test
-        .stub(config, 'getConfig', stub => stub.returns({ SWAGGERHUB_URL: shubUrl }))
-        .nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } }, projects => projects
+    it('project not found, command fails', async () => {
+        stubConfig(shubUrl)
+        nock(`${shubUrl}/projects`, { reqheaders: { accept: 'application/json' } })
             .get(`/${validIdentifier}/members`)
             .reply(404, membersResponse)
-        )
-        .command(['project:member:list', 'testowner/testproject'])
-        .exit(2)
-        .it('project not found, command fails')
+
+        const { error } = await runCommand(['project:member:list', 'testowner/testproject'])
+        expect(error?.oclif?.exit).to.equal(2)
+    })
 })
 

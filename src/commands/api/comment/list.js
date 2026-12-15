@@ -1,8 +1,9 @@
-import { Args, Flags, ux } from '@oclif/core'
+import { Args, Flags } from '@oclif/core'
 import { getApiIdentifierArg } from '../../../support/command/parse-input.js'
 import { hasJsonStructure, prettyPrintJSON } from '../../../utils/general.js'
 import { getApi } from '../../../requests/api.js'
 import BaseCommand from '../../../support/command/base-command.js'
+import { renderTable } from '../../../support/command/print-table.js'
 
 const toRow = comment => ({
   id: comment.id,
@@ -40,17 +41,7 @@ class ListApiCommentsCommand extends BaseCommand {
       return
     }
 
-    ux.table(comments.map(toRow), {
-      id: {},
-      user: {},
-      status: {},
-      line: {},
-      replies: {},
-      created: {},
-      body: {}
-    }, {
-      printLine: this.log.bind(this)
-    })
+    this.log(renderTable(comments.map(toRow), ['id', 'user', 'status', 'line', 'replies', 'created', 'body']))
   }
 
   async run() {

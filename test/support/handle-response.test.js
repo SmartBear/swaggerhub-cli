@@ -1,4 +1,4 @@
-import { expect, test } from '@oclif/test'
+import { expect } from 'chai'
 import {
   checkForErrors,
   getResponseContent,
@@ -7,25 +7,25 @@ import {
 } from '../../src/support/command/handle-response.js'
 
 describe('checkForErrors', () => {
-    test.it('should return resolved promise', async () => {
+    it('should return resolved promise', async () => {
       const resolved = await checkForErrors()({ status: 200, ok: true })
         .then(() => true)
         .catch(() => false)
       expect(resolved).to.equal(true)
     })
-    test.it('should return rejected promise', async () => {
+    it('should return rejected promise', async () => {
       const resolved = await checkForErrors()({ status: 404, ok: false })
         .then(() => true)
         .catch(() => false)
       expect(resolved).to.equal(false)
     })
-    test.it('should return resolved promise using resolveStatus', async () => {
+    it('should return resolved promise using resolveStatus', async () => {
       const resolved = await checkForErrors({ resolveStatus: [403] })({ status: 403, ok: false })
         .then(() => true)
         .catch(() => false)
       expect(resolved).to.equal(true)
     })
-    test.it('should return rejected promise with resolveStatus', async () => {
+    it('should return rejected promise with resolveStatus', async () => {
       const resolved = await checkForErrors({ resolveStatus: [403] })({ status: 404, ok: false })
         .then(() => true)
         .catch(() => false)
@@ -34,7 +34,7 @@ describe('checkForErrors', () => {
 })
 
 describe('handleErrors', () => {
-    test.it('test error response not in JSON format', () => {
+    it('test error response not in JSON format', () => {
         try {
             handleErrors({ content: 'Not json format' })
         } catch (err) {
@@ -44,7 +44,7 @@ describe('handleErrors', () => {
 })
 
 describe('getResponseContent', () => {
-    test.it('test error returned when getResponseContent called with no parameters', async () => {
+    it('test error returned when getResponseContent called with no parameters', async () => {
         try {
             await getResponseContent()
         } catch (err) {
@@ -55,7 +55,7 @@ describe('getResponseContent', () => {
 
 
 describe('parseResponse', () => {
-  test.it('should parse application/zip response as buffer', async () => {
+  it('should parse application/zip response as buffer', async () => {
     const mockBuffer = Buffer.from('PK\x03\x04', 'binary')
     const response = {
       status: 200,
@@ -72,7 +72,7 @@ describe('parseResponse', () => {
     expect(result.content).to.deep.equal(mockBuffer)
   })
 
-  test.it('should parse application/json response as text', async () => {
+  it('should parse application/json response as text', async () => {
     const mockText = '{"key":"value"}'
     const response = {
       status: 200,

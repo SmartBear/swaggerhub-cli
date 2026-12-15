@@ -1,5 +1,6 @@
-import { Flags, ux } from '@oclif/core'
+import { Flags } from '@oclif/core'
 import BaseCommand from '../../support/command/base-command.js'
+import { renderTable } from './print-table.js'
 
 class BaseValidateCommand extends BaseCommand {
 
@@ -11,13 +12,7 @@ class BaseValidateCommand extends BaseCommand {
 
     printValidationOutput(flags, validationResult) {
         if (validationResult.validation.length && !flags['json']) {
-            ux.table(validationResult.validation, {
-                line: {},
-                severity: {},
-                description: {},
-            }, {
-                printLine: this.log.bind(this)
-            })
+            this.log(renderTable(validationResult.validation, ['line', 'severity', 'description']))
         } else {
             this.log(JSON.stringify(validationResult, null, 2))
         }

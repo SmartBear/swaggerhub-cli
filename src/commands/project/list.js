@@ -1,7 +1,8 @@
-import { ux, Args, Flags } from '@oclif/core'
+import { Args, Flags } from '@oclif/core'
 import { getProject } from '../../requests/project.js'
 import { getResponseContent } from '../../support/command/handle-response.js'
 import BaseCommand from '../../support/command/base-command.js'
+import { renderTable } from '../../support/command/print-table.js'
 
 class ListProjectCommand extends BaseCommand {
     constructor(...props) {
@@ -19,17 +20,13 @@ class ListProjectCommand extends BaseCommand {
         if (responseObj.projects.length === 0){
             this.log('No projects found.')
         } else {
-            ux.table(responseObj.projects, {
-                name: {},
-                owner: {},
-                description: {},
-                apis: {
-                    header: 'APIs'
-                },
-                domains: {}
-            }, {
-                printLine: this.log.bind(this)
-            })
+            this.log(renderTable(responseObj.projects, [
+                'name',
+                'owner',
+                'description',
+                { key: 'apis', name: 'APIs' },
+                'domains'
+            ]))
         }
     }
 
