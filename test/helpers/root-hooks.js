@@ -9,6 +9,12 @@ process.env.NO_COLOR = '1'
 // cleanup that fancy-test did: restore sinon stubs and make sure every nock
 // interceptor set up by a test was actually called.
 export const mochaHooks = {
+  beforeAll() {
+    nock.disableNetConnect()
+  },
+  afterAll() {
+    nock.enableNetConnect()
+  },
   afterEach() {
     sinon.restore()
     const pending = nock.pendingMocks()

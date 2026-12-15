@@ -25,7 +25,7 @@ describe('invalid project:delete command problems', () => {
     })
 
     it('runs project:delete with invalid identifier provided', async () => {
-        const { error } = await runCommand(['project:get', 'invalid'])
+        const { error } = await runCommand(['project:delete', 'invalid'])
         expect(error?.oclif?.exit).to.equal(2)
     })
 })
