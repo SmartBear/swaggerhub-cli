@@ -1,8 +1,9 @@
 import { expect } from 'chai'
 import { execFile } from 'node:child_process'
 import { promisify, stripVTControlCharacters } from 'node:util'
+import { fileURLToPath } from 'node:url'
 
-const fixture = new URL('../helpers/color-fixture.js', import.meta.url).pathname
+const fixture = fileURLToPath(new URL('../helpers/color-fixture.js', import.meta.url))
 const execFileAsync = promisify(execFile)
 
 // The main test process is pinned to plain output (see test/helpers/root-hooks.js),
