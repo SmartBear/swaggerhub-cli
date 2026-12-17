@@ -9,7 +9,7 @@
   "bugs": "https://github.com/SmartBear/swaggerhub-cli/issues",
   "dependencies": {
     "@inquirer/prompts": "^10.0.0",
-    "@oclif/core": "^5.1.17",
+    "@oclif/core": "^5.1.18",
     "@oclif/plugin-help": "^7.0.12",
     "@oclif/plugin-plugins": "^7.0.20",
     "@oclif/table": "^1.0.8",
