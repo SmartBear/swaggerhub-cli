@@ -63,7 +63,9 @@ describe('parseResponse', () => {
       headers: {
         get: header => header === 'content-type' ? 'application/zip' : ''
       },
-      buffer: () => Promise.resolve(mockBuffer)
+      arrayBuffer: () => Promise.resolve(
+        mockBuffer.buffer.slice(mockBuffer.byteOffset, mockBuffer.byteOffset + mockBuffer.byteLength)
+      )
     }
 
     const result = await parseResponse(response)

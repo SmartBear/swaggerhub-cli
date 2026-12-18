@@ -14,7 +14,7 @@ const parseResponse = response => new Promise(resolve => {
 
   const contentType = response.headers?.get('content-type') || ''
   if (contentType.includes('application/zip')) {
-    response.buffer().then(resolveContent)
+    response.arrayBuffer().then(buf => resolveContent(Buffer.from(buf)))
   } else {
     response.text().then(resolveContent)
   }
