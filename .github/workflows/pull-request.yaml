@@ -16,3 +16,24 @@ jobs:
         node-version: ${{ matrix.node-version }}
     - run: npm ci
     - run: npm run test
+    - name: Write coverage metadata
+      if: matrix.node-version == '24.x'
+      continue-on-error: true
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        jq -n --argjson pr "$PR_NUMBER" --arg base "$BASE_SHA" \
+          '{pr_number: $pr, base_sha: $base}' > coverage/meta.json
+    # One coverage summary for each workflow run, so only one Node.js version
+    # uploads it. A failed upload must not fail the build.
+    - name: Upload coverage summary
+      if: matrix.node-version == '24.x'
+      continue-on-error: true
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-summary
+        path: |
+          coverage/coverage-summary.json
+          coverage/meta.json
+        retention-days: 5

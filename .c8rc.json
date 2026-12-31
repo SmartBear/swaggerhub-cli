@@ -1,5 +1,6 @@
 {
   "all": true,
   "src": ["src"],
-  "include": ["src/**/*.js"]
+  "include": ["src/**/*.js"],
+  "reporter": ["text", "json-summary"]
 }
