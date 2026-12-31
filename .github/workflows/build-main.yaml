@@ -18,3 +18,13 @@ jobs:
         node-version: ${{ matrix.node-version }}
     - run: npm ci
     - run: npm run test
+    # One coverage summary for each workflow run, so only one Node.js version
+    # uploads it. A failed upload must not fail the build.
+    - name: Upload coverage summary
+      if: matrix.node-version == '24.x'
+      continue-on-error: true
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-summary
+        path: coverage/coverage-summary.json
+        retention-days: 5
